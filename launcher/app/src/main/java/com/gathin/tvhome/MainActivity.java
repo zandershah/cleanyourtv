@@ -2348,6 +2348,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             float dockTop = g.top + grid.getPaddingTop();
             float rowBottom = y + (13 + 6 + 12 + ContinueRow.CARD_H_DP + 12) * density;
             float heroTop = dockTop - 40 * density - hero.getHeight();
+            // Where the title really is once placed (by translationY, not layout): the estimate above can land a
+            // few pixels high (a Hisense U7 at 1920x1080 and 320 dpi missed by 2 px with the title 26 px clear).
+            if (hero.getHeight() > 0 && hero.getTranslationY() > 0) {
+                Rect h = new Rect(0, 0, hero.getWidth(), hero.getHeight());
+                root.offsetDescendantRectToMyCoords(hero, h);
+                heroTop = h.top + hero.getTranslationY();
+            }
             continueRow.setFits(rowBottom <= heroTop);
         });
     }
