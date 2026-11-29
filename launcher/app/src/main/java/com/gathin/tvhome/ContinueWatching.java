@@ -73,7 +73,24 @@ final class ContinueWatching {
         Set<String> seen = new HashSet<>();
         List<long[]> order = new ArrayList<>();   // {engagement, index into items}
         // No selection: a caller without ACCESS_ALL_EPG_DATA gets a SecurityException when it passes one.
-        try (Cursor c = cr.query(TvContract.WatchNextPrograms.CONTENT_URI, null, null, null, null)) {
+        // Named columns, not null: some firmware's default projection names a column its table lacks
+        // (split_id on a Philips TPM191E, docs/watch-next.md) and the whole query fails.
+        String[] projection = {
+                TvContract.WatchNextPrograms.COLUMN_PACKAGE_NAME,
+                TvContract.WatchNextPrograms.COLUMN_BROWSABLE,
+                TvContract.WatchNextPrograms.COLUMN_LAST_ENGAGEMENT_TIME_UTC_MILLIS,
+                TvContract.WatchNextPrograms.COLUMN_TITLE,
+                TvContract.WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS,
+                TvContract.WatchNextPrograms.COLUMN_DURATION_MILLIS,
+                TvContract.WatchNextPrograms.COLUMN_WATCH_NEXT_TYPE,
+                TvContract.WatchNextPrograms.COLUMN_POSTER_ART_URI,
+                TvContract.WatchNextPrograms.COLUMN_THUMBNAIL_URI,
+                TvContract.WatchNextPrograms.COLUMN_INTENT_URI,
+                TvContract.WatchNextPrograms.COLUMN_SEASON_DISPLAY_NUMBER,
+                TvContract.WatchNextPrograms.COLUMN_EPISODE_DISPLAY_NUMBER,
+                TvContract.WatchNextPrograms.COLUMN_EPISODE_TITLE,
+        };
+        try (Cursor c = cr.query(TvContract.WatchNextPrograms.CONTENT_URI, projection, null, null, null)) {
             if (c == null) {
                 Log.w(TAG, "Watch Next query returned no cursor (no TV provider?)");
                 return items;
@@ -193,6 +210,8 @@ final class ContinueWatching {
         if (item.intentUri != null) {
             try {
                 Intent i = Intent.parseUri(item.intentUri, Intent.URI_INTENT_SCHEME);
+                // A selector would be resolved instead of the intent itself, so it could name another app.
+                i.setSelector(null);
                 // Only the app that published the row: an intent_uri pointing elsewhere is not followed.
                 if (i.getPackage() == null && i.getComponent() == null) i.setPackage(item.pkg);
                 String target = i.getComponent() != null ? i.getComponent().getPackageName() : i.getPackage();
