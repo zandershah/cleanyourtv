@@ -930,8 +930,24 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             int firstButton = btnInputs.getVisibility() == View.VISIBLE ? R.id.btnInputs : firstTopButton().getId();
             int leftButton = rtlMenuBar ? R.id.btnSettings : firstButton;
             int rightButton = rtlMenuBar ? firstButton : R.id.btnSettings;
-            if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) return v.getId() == leftButton;
-            return keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && v.getId() == rightButton;
+            if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && v.getId() == leftButton) return true;
+            if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && v.getId() == rightButton) return true;
+            if (keyCode != KeyEvent.KEYCODE_DPAD_LEFT && keyCode != KeyEvent.KEYCODE_DPAD_RIGHT) return false;
+            // Step to the next shown pill in bar order rather than leave it to the focus finder: with the
+            // Continue watching row on screen just below, the finder picked a card and the bar's other
+            // pills could not be reached (seen on a Hisense U7).
+            ViewGroup bar = findViewById(R.id.topButtons);
+            int at = bar.indexOfChild(v);
+            if (at < 0) return false;
+            boolean towardEnd = (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) != rtlMenuBar;
+            for (int k = towardEnd ? at + 1 : at - 1; k >= 0 && k < bar.getChildCount(); k += towardEnd ? 1 : -1) {
+                View next = bar.getChildAt(k);
+                if (next.getVisibility() == View.VISIBLE && next.isFocusable()) {
+                    next.requestFocus();
+                    return true;
+                }
+            }
+            return true;
         };
         btnInputs.setOnKeyListener(pillKeys);
         btnWifi.setOnKeyListener(pillKeys);
